@@ -1,0 +1,14 @@
+[project]
+name = "findora"
+version = "1.0.0"
+description = "FINDORA - AI-Powered Lost & Found Platform"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "pillow>=11.0.0",
+    "python-multipart>=0.0.12",
+]
+
+[tool.vercel]
+entrypoint = "findora.app:app"
