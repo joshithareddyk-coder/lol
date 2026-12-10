@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINDORA — AI-Powered Lost & Found Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navbar -->
+    <header class="topbar">
+      <div class="brand" onclick="navigate('feed')">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" />
+            <path d="M11 8v6M8 11h6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">FINDORA</span>
+          <span class="brand-tag">AI Recovery Agent</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="main-nav">
+        <button class="nav-btn active" data-tab="feed" onclick="navigate('feed')">Explore Feed</button>
+        <button class="nav-btn" data-tab="report-lost" onclick="navigate('report-lost')">Report Lost</button>
+        <button class="nav-btn" data-tab="report-found" onclick="navigate('report-found')">Report Found</button>
+        <button class="nav-btn" data-tab="matches" onclick="navigate('matches')">
+          AI Matches & Recovery
+          <span class="pill-count hidden" id="nav-match-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="my-reports" onclick="navigate('my-reports')">My Reports</button>
+        <button class="nav-btn hidden" id="admin-nav-btn" data-tab="admin" onclick="navigate('admin')">Admin Console</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="notif-wrapper hidden" id="notif-wrapper">
+          <button class="icon-btn" id="notif-btn" onclick="toggleNotifPanel()" title="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span class="notif-badge hidden" id="notif-badge">0</span>
+          </button>
+          <div class="notif-dropdown hidden" id="notif-dropdown">
+            <div class="notif-header">
+              <span>Notifications</span>
+              <button class="link-btn" onclick="markAllRead()">Mark all read</button>
+            </div>
+            <div id="notif-list" class="notif-list"></div>
+          </div>
+        </div>
+
+        <div id="auth-area">
+          <button class="btn btn-primary btn-sm" onclick="openAuthModal('login')">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Hero / Stats Banner -->
+      <section class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Lost Reports</span>
+          <span class="stat-value" id="stat-lost">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Found Submissions</span>
+          <span class="stat-value" id="stat-found">0</span>
+        </div>
+        <div class="stat-card accent">
+          <span class="stat-label">AI Strong Matches (85%+)</span>
+          <span class="stat-value" id="stat-strong">0</span>
+        </div>
+        <div class="stat-card success">
+          <span class="stat-label">Items Recovered</span>
+          <span class="stat-value" id="stat-recovered">0</span>
+        </div>
+      </section>
+
+      <!-- TAB 1: EXPLORE FEED -->
+      <section id="tab-feed" class="tab-panel active">
+        <div class="panel-header">
+          <div>
+            <h1>Lost &amp; Found Directory</h1>
+            <p class="subtitle">Public listings automatically redact sensitive IDs, serial numbers, and private details.</p>
+          </div>
+          <div class="filter-bar">
+            <input type="text" id="filter-q" class="input" placeholder="Search items, locations..." oninput="loadItems()" />
+            <select id="filter-type" class="input" onchange="loadItems()">
+              <option value="">All Types</option>
+              <option value="lost">Lost Only</option>
+              <option value="found">Found Only</option>
+            </select>
+            <select id="filter-category" class="input" onchange="loadItems()">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+        </div>
+        <div id="items-grid" class="items-grid"></div>
+      </section>
+
+      <!-- TAB 2: REPORT LOST -->
+      <section id="tab-report-lost" class="tab-panel">
+        <div class="form-card">
+          <div class="form-header">
+            <span class="badge badge-lost">LOST ITEM REPORT</span>
+            <h2>Report a Lost Belonging</h2>
+            <p class="subtitle">Our AI agent will immediately scan all found submissions using description, image, location, time, and category signals.</p>
+          </div>
+          <form id="lost-form" onsubmit="submitItemForm(event, 'lost')">
+            <div class="form-grid">
+              <div class="field">
+                <label>Item Name *</label>
+                <input type="text" name="item_name" class="input" required placeholder="e.g., Sony WH-1000XM5 Headphones" />
+              </div>
+              <div class="field">
+                <label>Category *</label>
+                <select name="category" class="input category-select" required></select>
+              </div>
+              <div class="field">
+                <label>Last-Seen Location *</label>
+                <input type="text" name="location" class="input" required placeholder="e.g., Main Library 2nd Floor" />
+              </div>
+              <div class="field">
+                <label>Date &amp; Approximate Time Lost *</label>
+                <input type="datetime-local" name="event_time" class="input" required />
+              </div>
+              <div class="field full">
+                <label>Detailed Description *</label>
+                <textarea name="description" class="input" rows="3" required placeholder="Include color, brand, size, material, and context..."></textarea>
+              </div>
+              <div class="field full">
+                <label>Distinctive Characteristics *</label>
+                <input type="text" name="distinctive_characteristics" class="input" required placeholder="e.g., Silver scratch on left hinge, blue sticker on case" />
+              </div>
+              <div class="field full">
+                <label>Private Verification Details (Hidden from public, used by AI Verification Agent)</label>
+                <input type="text" name="private_details" class="input" placeholder="e.g., Serial number, exact wallet contents, or hidden initials" />
+              </div>
+              <div class="field full">
+                <label>Upload Item Image (Optional — missing images are intelligently normalized)</label>
+                <input type="file" name="image" class="input file-input" accept="image/*" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Submit Lost Report &amp; Run AI Match</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: REPORT FOUND -->
+      <section id="tab-report-found" class="tab-panel">
+        <div class="form-card">
+          <div class="form-header">
+            <span class="badge badge-found">FOUND ITEM SUBMISSION</span>
+            <h2>Report a Found Belonging</h2>
+            <p class="subtitle">Sensitive details (ID numbers, serial numbers, card digits) are automatically masked from public view and reserved for ownership verification.</p>
+          </div>
+          <form id="found-form" onsubmit="submitItemForm(event, 'found')">
+            <div class="form-grid">
+              <div class="field">
+                <label>Item Name / Approximate Identification *</label>
+                <input type="text" name="item_name" class="input" required placeholder="e.g., Brown Leather Fossil Wallet" />
+              </div>
+              <div class="field">
+                <label>Category *</label>
+                <select name="category" class="input category-select" required></select>
+              </div>
+              <div class="field">
+                <label>Found Location *</label>
+                <input type="text" name="location" class="input" required placeholder="e.g., Student Union Cafeteria" />
+              </div>
+              <div class="field">
+                <label>Date &amp; Time Found *</label>
+                <input type="datetime-local" name="event_time" class="input" required />
+              </div>
+              <div class="field full">
+                <label>Description *</label>
+                <textarea name="description" class="input" rows="3" required placeholder="Describe appearance, condition, color, brand..."></textarea>
+              </div>
+              <div class="field full">
+                <label>Distinctive Visible Characteristics *</label>
+                <input type="text" name="distinctive_characteristics" class="input" required placeholder="e.g., Brass emblem on front, worn corner stitching" />
+              </div>
+              <div class="field full">
+                <label>Confidential Verification Details (Never displayed publicly)</label>
+                <input type="text" name="private_details" class="input" placeholder="e.g., ID last 4 digits, serial number, card names inside" />
+              </div>
+              <div class="field full">
+                <label>Upload Item Image *</label>
+                <input type="file" name="image" class="input file-input" accept="image/*" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Submit Found Item &amp; Run AI Match</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: AI MATCHES & RECOVERY AGENT -->
+      <section id="tab-matches" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h1>AI Matching Engine &amp; Recovery Agent</h1>
+            <p class="subtitle">Weighted multi-signal scoring (Description 35%, Image 25%, Location 20%, Time 10%, Category 10%) with autonomous verification &amp; handover.</p>
+          </div>
+          <button class="btn btn-secondary" onclick="triggerScan()">Re-Run AI Scan</button>
+        </div>
+        <div id="matches-container" class="matches-list"></div>
+
+        <div class="agent-log-section">
+          <h3>FINDORA Agent Activity Log</h3>
+          <div id="agent-logs-list" class="agent-logs-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MY REPORTS & PROFILE -->
+      <section id="tab-my-reports" class="tab-panel">
+        <div class="two-col">
+          <div>
+            <h2>My Submitted Reports</h2>
+            <div id="my-items-list" class="items-grid compact"></div>
+          </div>
+          <div class="form-card profile-card">
+            <h3>My Profile</h3>
+            <form id="profile-form" onsubmit="updateProfile(event)">
+              <div class="field">
+                <label>Full Name</label>
+                <input type="text" id="prof-name" class="input" required />
+              </div>
+              <div class="field">
+                <label>Email</label>
+                <input type="email" id="prof-email" class="input" disabled />
+              </div>
+              <div class="field">
+                <label>Contact Information</label>
+                <input type="text" id="prof-contact" class="input" placeholder="Phone or campus handle" />
+              </div>
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: ADMIN CONSOLE -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h1>Administrator Console</h1>
+            <p class="subtitle">Platform-wide oversight of users, AI matches, and recovery agent operations.</p>
+          </div>
+        </div>
+        <div id="admin-users-table" class="card"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop hidden" id="auth-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">Sign In to FINDORA</h3>
+        <button class="icon-btn" onclick="closeAuthModal()">✕</button>
+      </div>
+      <div class="demo-box">
+        <span class="demo-label">Quick Demo Login:</span>
+        <div class="demo-buttons">
+          <button type="button" class="btn btn-xs btn-secondary" onclick="demoLogin('alex@findora.edu', 'demo123')">Alex (User)</button>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="demoLogin('maya@findora.edu', 'demo123')">Maya (User)</button>
+          <button type="button" class="btn btn-xs btn-secondary" onclick="demoLogin('admin@findora.edu', 'admin123')">Admin</button>
+        </div>
+      </div>
+      <form id="auth-form" onsubmit="submitAuth(event)">
+        <div class="field hidden" id="auth-name-field">
+          <label>Full Name</label>
+          <input type="text" id="auth-name" class="input" placeholder="Alex Rivera" />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="auth-email" class="input" required placeholder="you@university.edu" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="auth-password" class="input" required placeholder="••••••••" />
+        </div>
+        <div class="field hidden" id="auth-contact-field">
+          <label>Contact Info (Phone / Campus Handle)</label>
+          <input type="text" id="auth-contact" class="input" placeholder="+1-555-0142" />
+        </div>
+        <div class="error-text hidden" id="auth-error"></div>
+        <button type="submit" class="btn btn-primary full-width" id="auth-submit-btn">Sign In</button>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="link-btn" id="auth-toggle-btn" onclick="toggleAuthMode()">Need an account? Register</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verification / Handover Modal -->
+  <div class="modal-backdrop hidden" id="action-modal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="action-modal-title">Action</h3>
+        <button class="icon-btn" onclick="closeActionModal()">✕</button>
+      </div>
+      <div id="action-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
